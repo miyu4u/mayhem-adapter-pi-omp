@@ -16,8 +16,8 @@ A TypeScript extension that connects Pi and Oh My Pi (OMP) sessions to Mayhem Co
 2. Use the adapter included at `packages/mayhem-adapter-pi-omp` in a Mayhem product checkout, or clone it separately. After the v0.1.0 tag is published, a versioned clone is:
 
    ```sh
-   git clone --branch v0.1.0 --depth 1 https://github.com/miyu4u/mayhem-interconnect-adapter-pi-omp.git
-   cd mayhem-interconnect-adapter-pi-omp
+   git clone --branch v0.1.0 --depth 1 https://github.com/miyu4u/mayhem-adapter-pi-omp.git
+   cd mayhem-adapter-pi-omp
    ```
 
    From the adapter directory, install the development dependencies from the lockfile and record the adapter’s absolute path:

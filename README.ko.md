@@ -19,8 +19,8 @@ Pi와 Oh My Pi(OMP) 세션을 MCP Streamable HTTP로 Mayhem Core에 연결하는
 1. Core Compose가 생성한 `local.bearer`를 사용하거나 비공개 일반 파일에 bearer token을 한 줄로 저장합니다. 파일은 버전 관리에서 제외하고 호스트 실행 계정이 소유하며 권한을 `0600`으로 유지합니다. 심볼릭 링크 대신 일반 파일 자체의 절대 경로를 사용합니다.
 2. Mayhem 제품 체크아웃에 포함된 `packages/mayhem-adapter-pi-omp`를 사용하거나 어댑터를 별도로 클론합니다. v0.1.0 태그가 게시된 후 버전을 지정한 클론은 다음과 같습니다.
    ```sh
-   git clone --branch v0.1.0 --depth 1 https://github.com/miyu4u/mayhem-interconnect-adapter-pi-omp.git
-   cd mayhem-interconnect-adapter-pi-omp
+   git clone --branch v0.1.0 --depth 1 https://github.com/miyu4u/mayhem-adapter-pi-omp.git
+   cd mayhem-adapter-pi-omp
    ```
 
    어느 쪽이든 어댑터 디렉터리에서 잠금 파일의 개발 의존성을 설치하고 경로를 기록합니다.
