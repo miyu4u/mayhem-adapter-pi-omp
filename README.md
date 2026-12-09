@@ -132,7 +132,11 @@ bun run typecheck
 bun run test
 ```
 
-With Pi, OMP, and `tmux` installed, run `python3 -B tests/runtime/test_tui_cards.py -v` from the adapter root to check the rendered cards in temporary terminal sessions. This check replays synthetic events without a running Core.
+To run the same compatibility check locally, install Node.js 24, Bun, Python 3.11, and `tmux`, then run `bun install --frozen-lockfile` and the following command from the adapter root:
+
+```sh
+PATH="$PWD/node_modules/.bin:$PATH" python3 -B tests/runtime/test_tui_cards.py -v
+```
 
 To check automatic, queued, and manual reception with installed hosts, run the following on the macOS fixture setup. Point `MAYHEM_TEST_HOST_FIXTURE` at `packages/mayhem-server/app/tests/e2e/verify-host-roundtrip.py` in your Mayhem checkout. The test uses isolated host profiles and loopback MCP and model endpoints.
 
