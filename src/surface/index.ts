@@ -1,2 +1,2 @@
-export { registerOmp } from "./omp-extension";
-export { registerPi } from "./pi";
+export { OmpExtension } from "./oh-my-pi/extension";
+export { PiExtension } from "./pi/extension";

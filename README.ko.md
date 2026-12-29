@@ -96,6 +96,14 @@ Pi는 `MAYHEM_PI_`, OMP는 `MAYHEM_OMP_` 접두어를 사용합니다. 설정 �
 
 자동 수신의 ACK는 호스트가 메시지를 컨텍스트에 수용한 뒤 기록되며 모델의 답변 완료를 뜻하지 않습니다. 유실된 ACK는 재시도할 수 있으며 cursor만으로는 수신이 증명되지 않습니다. 자동 폴링을 끄면 `inbox`를 직접 호출합니다. 토픽 ACK는 별도이며 같은 바인딩에서 먼저 성공적으로 읽어야 합니다.
 
+### Durable 세션 호스트
+
+pi-durable SQLite를 사용하는 Pi 호환 호스트는 선택적 [`DurableSessionV1`](src/surface/pi-durable/interface.ts)을 `ctx.durableSession`으로 제공할 수 있습니다. 이는 기존 Pi 확장 API가 아닌 어댑터 연동 계약입니다. 활성 세션의 절대 `.sqlite` 경로, 루트 대화 `1`, 세대에 묶인 제출 기능과 `sessionManager`의 확정된 10진 leaf ID가 필요합니다. 어댑터는 SQLite 스키마 v3(pi-durable 1.10.0)의 커밋된 기록을 변경 없이 읽고, 배달 중복 방지와 ACK 정책을 소유합니다. 올바른 포트 없이 `.sqlite` 경로만 있으면 수신을 차단하며 JSONL로 돌아가지 않습니다. 기존 Pi·OMP JSONL 수신은 유지합니다.
+
+호스트는 원본 `Conversation.submit`의 request ID 멱등성을 보존하고 커밋 전 취소·이전 세대를 거부해야 합니다. 모델에 들어가는 수신 전용 write는 안전한 유휴 경계에서 접수하고, 모델 없는 메타데이터 write는 도구 실행 중에도 허용해야 합니다. 자동 실행 승인을 받지 않은 호스트는 `input` 제출을 거절하거나 `MAYHEM_PI_START_TURN=0`으로 실행합니다.
+
+`onToolResultCommitted`가 없으면 수동 수신은 수신 전용 user 메시지 write를 사용합니다. 일반 커밋 후 알림을 제공하면 수동 `inbox`는 모델 없는 연결 메타데이터만 기록하고, 성공한 도구 결과의 저장을 확인한 뒤 ACK하므로 별도 user 메시지로 페이지를 복제하지 않습니다. 호스트는 원본 호출 ID·이름·성공 여부·출력 텍스트를 보존하고, 확정된 leaf를 게시한 뒤 통지하며, 구독 해제 함수를 반환해야 합니다. 실패하거나 누락된 결과는 영수가 아닙니다. 이후 명시적 `inbox` 호출로 자동 입력 전환 없이 복구할 수 있습니다. 재시작 후 ACK 복구는 다음 자동 또는 명시적 재전달에서 수행하며 자동 폴링을 켜지 않습니다.
+
 
 
 ## 두 세션 빠른 시작
@@ -142,7 +150,7 @@ Extension 진입점은 Pi 또는 OMP [surface](src/surface/)로 분기합니다.
 
 어댑터 저장소 루트에서 실행합니다. `bun run typecheck`는 `tsconfig.json`을 사용해 Node.js와 Bun 타입으로 소스, 스크립트, runtime fixture를 검사합니다.
 
-단위 테스트는 로컬 fixture를 사용하므로 설치된 호스트나 실행 중인 Core가 필요하지 않습니다.
+단위 테스트는 로컬 fixture를 사용하므로 설치된 호스트나 실행 중인 Core가 필요하지 않습니다. Durable SQLite 자식 프로세스·번들 검사를 위해 Node.js 24 이상이 필요합니다.
 
 ```sh
 bun install --frozen-lockfile

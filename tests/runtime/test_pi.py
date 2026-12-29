@@ -11,7 +11,7 @@ from scripted_peer import ACTIONS, CALL_ID, EXPLICIT
 
 
 AUTO = "pi-idle-reconnect"
-MISSING = "pi-before-first-durable-leaf"
+BUFFERED = "pi-before-first-durable-leaf"
 STALE = "pi-replaced-inflight-read"
 SECOND = "pi-replacement-owner"
 
@@ -79,12 +79,18 @@ class InstalledPiTests(unittest.TestCase):
             self.assertEqual(initial[1], 1)
             # Pi's fresh RPC state already has entries, but no durable session file
             # until its first assistant response. In-memory state must not authorize an ACK.
-            s.offer[recipient] = MISSING
-            poll_cycles(f, s, initial, MISSING)
+            s.offer[recipient] = BUFFERED
+            poll_cycles(f, s, initial, BUFFERED)
             self.assertFalse(path.exists())
-            self.assertFalse(any(a[1] == MISSING for a in s.attempts))
+            self.assertFalse(any(a[1] == BUFFERED for a in s.attempts))
             del s.offer[recipient]
             first.prompt("smoke-seed: establish the Pi session.")
+            # Receive-only messages are buffered until the first user turn persists the session.
+            [buffered] = deliveries(native_branch(f, path, native, first.tip()), BUFFERED)
+            self.assertEqual(buffered["details"]["nativeSessionId"], native)
+            self.assertEqual(buffered["details"]["sessionId"], recipient)
+            self.assertEqual(buffered["details"]["presentation"]["turn"], "receive")
+            self.assertIn(f"pi payload: {BUFFERED}", buffered["content"])
             self.assertEqual(len(s.requests), 1)
             names, actions, *_ = s.requests[0]
             self.assertIn("mayhem", names)
@@ -166,7 +172,7 @@ class InstalledPiTests(unittest.TestCase):
             self.assertEqual(explicit["entry_id"], after_switch["entry_id"])
             poll_cycles(f, s, switched, EXPLICIT)
             self.assertEqual(s.registrations, [initial, resumed, other, switched])
-            self.assertFalse(any(a[1] in (MISSING, STALE) for a in s.attempts))
+            self.assertFalse(any(a[1] in (BUFFERED, STALE) for a in s.attempts))
             left = native_branch(f, other_path, other_native, other_tip)
             right = native_branch(f, path, native, second.tip())
             self.assertFalse(deliveries(right, STALE) or deliveries(right, SECOND) or deliveries(left, EXPLICIT))
@@ -174,11 +180,15 @@ class InstalledPiTests(unittest.TestCase):
             # Check the entire replaced owner's native file, not just its pre-switch tip.
             protected = [value.encode() for value in s.private_values]
             for journal in (path, other_path):
+                buffered_ids = []
                 with journal.open("rb") as stream:
                     for raw in stream:
                         self.assertFalse(any(value in raw for value in protected))
                         row = json.loads(raw)
-                        self.assertFalse(deliveries([row], STALE) or deliveries([row], MISSING))
+                        self.assertFalse(deliveries([row], STALE))
+                        if deliveries([row], BUFFERED):
+                            buffered_ids.append(row["id"])
+                self.assertEqual(buffered_ids, [buffered["id"]] if journal == path else [])
             print(json.dumps({"host": "pi", "receipt_peer": "scripted_loopback_mcp",
                               "evidence": [automatic, explicit, again, replacement, after_switch],
                               "registrations": s.registrations, "recovered_transports": len(failures)}, sort_keys=True))

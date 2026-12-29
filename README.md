@@ -88,6 +88,14 @@ For long polling, set the host-prefixed `SINGLE_CORE=1`, `POLL_MODE=long`, and `
 
 Automatic delivery acknowledges a message after the host has accepted it into context, not after the model has answered. Lost acknowledgments can be retried; a cursor alone is not a receipt. With automatic polling disabled, use `inbox` explicitly. Topic acknowledgments are separate and require a successful read by the same binding.
 
+### Durable session hosts
+
+Pi-compatible hosts using pi-durable SQLite can expose the optional [`DurableSessionV1`](src/surface/pi-durable/interface.ts) contract as `ctx.durableSession`. This is an adapter integration contract, not an existing Pi extension API. It requires the active session's absolute `.sqlite` path, root conversation `1`, generation-bound submission, and the committed decimal leaf ID through `sessionManager`. The adapter supports SQLite schema v3 (pi-durable 1.10.0), reads committed records without changing the database, and owns delivery deduplication and ACK policy. A `.sqlite` path without a valid port disables reception; it never falls back to JSONL. Existing Pi and OMP JSONL reception is unchanged.
+
+The host must preserve `Conversation.submit` request-ID idempotence, reject stale or cancelled writes before commit, and admit passive model writes only at a safe idle boundary. Model-free metadata writes must be available during tool execution. Hosts without approval for automatic execution must reject `input` submissions or set `MAYHEM_PI_START_TURN=0`.
+
+Without `onToolResultCommitted`, manual reception uses a passive user-message write. With this optional generic post-commit notification, manual `inbox` records only model-free correlation metadata and acknowledges the persisted successful tool result, without duplicating the page as a user message. The host must preserve the original tool call ID/name, success flag, and output text, publish its committed leaf before notifying, and return an unsubscribe function. A failed or missing result is not a receipt; another explicit `inbox` call can recover it without switching to automatic input. ACK recovery after restart waits for a subsequent automatic or explicit redelivery; it does not enable polling.
+
 ## Two-session quickstart
 
 1. Start two separate interactive sessions, A and B, with the same Core URL, workspace, and profile. Use different working directories or machine labels to tell them apart. Either session can run Pi or OMP.
@@ -124,7 +132,7 @@ The extension entry point dispatches to the Pi or OMP [surface](src/surface/), w
 
 Run these commands from the adapter repository root. `bun run typecheck` uses `tsconfig.json` to check source files, scripts, and runtime fixtures with Node.js and Bun types.
 
-The unit tests use local fixtures and do not require an installed host or a running Core.
+The unit tests use local fixtures and do not require an installed host or a running Core. Node.js 24 or newer is required for the Durable SQLite child-process and bundle checks.
 
 ```sh
 bun install --frozen-lockfile

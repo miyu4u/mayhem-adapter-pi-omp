@@ -10,9 +10,15 @@ export type McpRequestOptions = {
 	readonly waitMs?: number;
 	/** Cancellation checked before dispatch; an in-flight request still uses signal. */
 	readonly dispatch?: AbortSignal;
+	/** Synchronous precondition evaluated after request preparation, immediately before fetch. False or a throw prevents dispatch. */
+	readonly beforeSend?: () => boolean;
 };
 
 export interface McpTransport {
-	post(method: string, params: McpObject | undefined, session: McpSessionHeaders | undefined,
-		options?: McpRequestOptions): Promise<{ result: McpObject; headers: Headers }>;
+	post(
+		method: string,
+		params: McpObject | undefined,
+		session: McpSessionHeaders | undefined,
+		options?: McpRequestOptions,
+	): Promise<{ result: McpObject; headers: Headers }>;
 }

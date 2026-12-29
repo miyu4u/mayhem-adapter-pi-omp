@@ -1,3 +1,4 @@
+import { maxWaitMs, requestTimeoutMs } from "../config";
 import { McpError } from "../connector/mcp/errors";
 
 export interface InboxPollPolicy {
@@ -18,10 +19,12 @@ export function requestedInboxWait(env: NodeJS.ProcessEnv, prefix: string, endpo
 	if (mode !== "long" || env[`${prefix}_SINGLE_CORE`] !== "1") return undefined;
 	const url = new URL(endpoint);
 	if (url.protocol !== "http:" || !["127.0.0.1", "[::1]"].includes(url.hostname)) return undefined;
-	const wait = Number(env[`${prefix}_POLL_WAIT_MS`] ?? 30_000);
+	const wait = Number(env[`${prefix}_POLL_WAIT_MS`] ?? maxWaitMs);
 	const proxyIdle = Number(env[`${prefix}_PROXY_IDLE_MS`]);
-	if (!Number.isSafeInteger(wait) || wait < 1 || wait > 30_000) throw new Error(`invalid ${prefix}_POLL_WAIT_MS`);
-	return Number.isSafeInteger(proxyIdle) && wait + 2000 < proxyIdle ? wait : undefined;
+	if (!Number.isSafeInteger(wait) || wait < 1 || wait > maxWaitMs) {
+		throw new Error(`invalid ${prefix}_POLL_WAIT_MS`);
+	}
+	return Number.isSafeInteger(proxyIdle) && wait + requestTimeoutMs < proxyIdle ? wait : undefined;
 }
 
 export function inboxActivation(env: NodeJS.ProcessEnv, prefix: string) {
