@@ -48,10 +48,10 @@ test("a rejected negotiation blocks both callers' tool requests and permits the 
 
 	const list = () => client.connect().then(session => session.listTools());
 	const call = client.connect().then(session => session.callTool("demo", {}));
-	await Promise.all([
-		expect(call).rejects.toThrow("mcp_unsupported_protocol"),
-		expect(list()).rejects.toThrow("mcp_unsupported_protocol"),
-	]);
+	const outcomes = await Promise.allSettled([call, list()]);
+	for (const outcome of outcomes) {
+		expect(outcome).toEqual({ status: "rejected", reason: new McpError("mcp_unsupported_protocol") });
+	}
 	expect(requests).toEqual([["initialize", undefined]]);
 	requests.length = 0;
 
@@ -78,11 +78,11 @@ test("an expired call on a replaced session surfaces its error and leaves the re
 	} };
 	const client = new McpClient(transport, clientInfo);
 	const old = await client.connect();
-	const outcome = expect(old.callTool("demo", {})).rejects.toThrow("mcp_session_expired");
+	const outcomes = Promise.allSettled([old.callTool("demo", {})]);
 	client.resetSession();
 	await client.connect();
 	lateReply.reject(new McpError("mcp_session_expired"));
-	await outcome;
+	expect(await outcomes).toEqual([{ status: "rejected", reason: new McpError("mcp_session_expired") }]);
 
 	const current = await client.connect();
 	expect(await current.callTool("demo", {})).toEqual({ content: [{ type: "text", text: "replacement result" }] });

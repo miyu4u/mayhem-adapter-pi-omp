@@ -150,7 +150,11 @@ bun run typecheck
 bun run test
 ```
 
-Pi, OMP, `tmux`가 설치되어 있으면 어댑터 루트에서 `python3 -B tests/runtime/test_tui_cards.py -v`를 실행해 임시 터미널의 카드 표시를 검증할 수 있습니다. 실행 중인 Core 없이 테스트용 이벤트를 재생합니다.
+로컬에서 같은 호환 검사를 실행하려면 Node.js 24, Bun, Python 3.11, `tmux`를 준비하고 어댑터 루트에서 `bun install --frozen-lockfile`과 다음 명령을 실행합니다.
+
+```sh
+PATH="$PWD/node_modules/.bin:$PATH" python3 -B tests/runtime/test_tui_cards.py -v
+```
 
 자동 수신, 다음 턴까지 대기, 수동 수신을 설치된 호스트에서 확인하려면 macOS 시험 환경에서 아래 명령을 실행합니다. `MAYHEM_TEST_HOST_FIXTURE`에는 Mayhem 체크아웃의 `packages/mayhem-server/app/tests/e2e/verify-host-roundtrip.py` 절대 경로를 지정합니다. 시험은 격리된 호스트 프로필과 루프백 MCP·모델 엔드포인트를 사용합니다.
 
